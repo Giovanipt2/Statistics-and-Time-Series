@@ -1,0 +1,29 @@
+{
+    "question_4_sq_experiments": {
+        "0.02": 0.8871,
+        "0.15": 0.3996,
+        "1.0": 0.0663
+    },
+    "question_5_main_mcmc": {
+        "sq_chosen": 0.15,
+        "total_iterations": 40000,
+        "burn_in": 4000,
+        "kept_samples": 36000,
+        "acceptance_rate": 0.4033,
+        "tau_hat_fixed": 0.3649257442335712,
+        "laplace_prior_scale_b": 0.05
+    },
+    "posterior_beta_laplace": {
+        "beta_hat": 0.5397222621844204,
+        "credible_interval_95": [
+            0.43157941690672025,
+            0.6470725585710336
+        ],
+        "p_beta_gt_05": 0.7584166666666666
+    },
+    "comparison_with_gibbs_normal_prior": {
+        "gibbs_beta_hat": 0.601812657682423,
+        "gibbs_p_beta_gt_05": 0.9648888888888889,
+        "prior_matters_conclusion": "Yes, the prior matters significantly. The highly informative Laplace prior (b=0.05) imposes strong regularization towards 0, shrinking beta_hat and reducing P(beta > 0.5 | y)."
+    }
+}
