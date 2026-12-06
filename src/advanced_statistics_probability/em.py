@@ -26,6 +26,8 @@ class NormalUniformFit:
         log_likelihoods: Observed-data log-likelihood after each iteration.
         n_iter: Number of EM iterations performed.
         converged: Whether the log-likelihood increase fell below the tolerance.
+        degenerate: Whether the run stopped because the normal component collapsed: it lost every
+            observation (``pi`` driven to 0) or shrank onto a single point (``sigma`` driven to 0).
     """
 
     mu: float
@@ -35,6 +37,7 @@ class NormalUniformFit:
     log_likelihoods: np.ndarray
     n_iter: int
     converged: bool
+    degenerate: bool = False
 
 
 @dataclass
@@ -107,7 +110,9 @@ def em_normal_uniform(
         max_iter: Maximum number of iterations. Defaults to 10,000.
 
     Returns:
-        A :class:`NormalUniformFit` with the estimates, responsibilities and log-likelihood path.
+        A :class:`NormalUniformFit` with the estimates, responsibilities and log-likelihood path. If the
+        normal component collapses (total responsibility below ``1e-10`` or standard deviation below
+        ``1e-10``), the run stops with ``degenerate=True`` and the last valid parameters.
 
     Raises:
         ValueError: If ``sigma0`` is not positive or ``pi0`` is not in ``(0, 1)``.
@@ -121,17 +126,24 @@ def em_normal_uniform(
     mu, sigma, pi = float(mu0), float(sigma0), float(pi0)
 
     log_likelihoods = [normal_uniform_log_likelihood(y, mu, sigma, pi, a)]
-    converged = False
+    converged, degenerate = False, False
     n_iter = 0
     for n_iter in range(1, max_iter + 1):
         # E-step: posterior probability that each point comes from the normal component
         normal_part = pi * norm.pdf(y, mu, sigma)
         z = normal_part / (normal_part + (1.0 - pi) * uniform_density)
+        if z.sum() < 1e-10:  # the normal component has lost every observation: pi -> 0
+            degenerate = True
+            break
 
         # M-step: weighted proportion, mean and standard deviation
+        new_sigma = float(np.sqrt(np.sum(z * (y - np.sum(z * y) / z.sum()) ** 2) / z.sum()))
+        if not new_sigma > 1e-10:  # collapse onto a single point (or NaN): keep the last valid parameters
+            degenerate = True
+            break
         pi = float(z.mean())
         mu = float(np.sum(z * y) / z.sum())
-        sigma = float(np.sqrt(np.sum(z * (y - mu) ** 2) / z.sum()))
+        sigma = new_sigma
 
         log_likelihoods.append(normal_uniform_log_likelihood(y, mu, sigma, pi, a))
         if abs(log_likelihoods[-1] - log_likelihoods[-2]) < tol:
@@ -140,7 +152,7 @@ def em_normal_uniform(
 
     normal_part = pi * norm.pdf(y, mu, sigma)
     z = normal_part / (normal_part + (1.0 - pi) * uniform_density)
-    return NormalUniformFit(mu, sigma, pi, z, np.array(log_likelihoods), n_iter, converged)
+    return NormalUniformFit(mu, sigma, pi, z, np.array(log_likelihoods), n_iter, converged, degenerate)
 
 
 def em_gaussian_mixture(
