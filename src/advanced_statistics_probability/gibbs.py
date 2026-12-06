@@ -1,3 +1,10 @@
+"""Gibbs sampler for a Bayesian linear regression through the origin.
+
+Model: ``y_i | beta, tau ~ N(beta * x_i, 1 / tau)`` with independent priors
+``beta ~ N(0, V)`` and ``tau ~ Gamma(alpha, rate=beta0)``. Both full conditionals are
+available in closed form (normal and gamma), so each iteration draws them exactly.
+"""
+
 import numpy as np
 
 
@@ -11,20 +18,23 @@ def gibbs(
     beta0: float = 1.0,
     rng: np.random.Generator | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Gibbs sampler for Bayesian regression with Normal-Gamma prior.
+    """Run a Gibbs sampler for the slope and precision of a Bayesian regression.
 
-    Parameters:
-        T: Total number of MCMC iterations.
-        init: Initial parameter tuple (beta_0, tau_0).
-        x: Input feature vector.
-        y: Target response vector.
-        V: Prior variance for beta (default = 100.0).
-        alpha: Shape parameter for Gamma prior on tau (default = 1.0).
-        beta0: Rate parameter for Gamma prior on tau (default = 1.0).
-        rng: NumPy random number generator instance.
+    At each iteration, ``beta`` is drawn from ``N(tau * Sxy / (h + tau * Sxx), 1 / (h + tau * Sxx))``
+    (with ``h = 1 / V``), then ``tau`` from ``Gamma(alpha + n / 2, rate = beta0 + 0.5 * sum((y - beta * x) ** 2))``.
+
+    Args:
+        T: Total number of MCMC iterations (burn-in included).
+        init: Initial state ``(beta_0, tau_0)``.
+        x: Covariate values, shape ``(n,)``.
+        y: Responses, shape ``(n,)``.
+        V: Prior variance of ``beta``. Defaults to 100.
+        alpha: Shape of the gamma prior on ``tau``. Defaults to 1.
+        beta0: Rate of the gamma prior on ``tau``. Defaults to 1.
+        rng: NumPy random generator; a fresh unseeded one is created if ``None``.
 
     Returns:
-        Tuple (B, TAU) containing sampled arrays of beta and tau.
+        Tuple ``(B, TAU)`` of arrays of shape ``(T,)`` with the sampled ``beta`` and ``tau`` chains.
     """
     if rng is None:
         rng = np.random.default_rng()

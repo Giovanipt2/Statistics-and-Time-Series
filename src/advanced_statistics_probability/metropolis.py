@@ -1,3 +1,5 @@
+"""Random-walk Metropolis sampler for a one-dimensional target density."""
+
 from collections.abc import Callable
 import numpy as np
 
@@ -9,17 +11,21 @@ def metropolis(
     rng: np.random.Generator | None = None,
     init_b: float = 0.0,
 ) -> tuple[np.ndarray, float]:
-    """Metropolis algorithm with Gaussian random walk proposal.
+    """Sample a one-dimensional target with a Gaussian random-walk Metropolis algorithm.
 
-    Parameters:
-        sq: Standard deviation of proposal distribution (sigma_q).
-        N: Total number of iterations.
-        logtarget: Callable returning log density of target posterior.
-        rng: NumPy random number generator instance.
-        init_b: Initial value for beta (default = 0.0).
+    The proposal is ``b + sq * N(0, 1)``; it is accepted with probability
+    ``min(1, exp(logtarget(prop) - logtarget(b)))``, so the target only needs to be known up to a
+    normalising constant.
+
+    Args:
+        sq: Standard deviation of the random-walk proposal (``sigma_q``).
+        N: Total number of iterations (burn-in included).
+        logtarget: Function returning the unnormalised log density of the target at a point.
+        rng: NumPy random generator; a fresh unseeded one is created if ``None``.
+        init_b: Starting point of the chain. Defaults to 0.
 
     Returns:
-        Tuple (out, acceptance_rate) with sampled chain and acceptance rate.
+        Tuple ``(out, acceptance_rate)``: the chain, shape ``(N,)``, and the fraction of accepted proposals.
     """
     if rng is None:
         rng = np.random.default_rng()
