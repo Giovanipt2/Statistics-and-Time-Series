@@ -176,8 +176,9 @@ def tanglegram(
     Returns:
         Tuple ``(figure, entanglement)`` where the entanglement is computed by :func:`entanglement`.
     """
+    # leaf labels face the centre: the wide gaps between the three axes leave room for them
     fig, (ax_left, ax_mid, ax_right) = plt.subplots(
-        1, 3, figsize=figsize, gridspec_kw={"width_ratios": [1, 0.45, 1], "wspace": 0.02}
+        1, 3, figsize=figsize, gridspec_kw={"width_ratios": [1, 0.35, 1], "wspace": 0.5}
     )
     tree_left = dendrogram(linkage_left, labels=labels, orientation="left", ax=ax_left, color_threshold=0,
                            above_threshold_color="black", leaf_font_size=7)
@@ -185,7 +186,8 @@ def tanglegram(
                             above_threshold_color="black", leaf_font_size=7)
     ax_left.set_title(titles[0])
     ax_right.set_title(titles[1])
-    ax_right.yaxis.tick_right()
+    ax_left.yaxis.tick_right()
+    ax_right.yaxis.tick_left()
 
     # SciPy places leaf i of the dendrogram at y = 5 + 10 * i (from bottom to top)
     pos_left = {label: 5 + 10 * i for i, label in enumerate(tree_left["ivl"])}
